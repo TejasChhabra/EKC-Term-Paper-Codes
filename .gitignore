@@ -1,16 +1,25 @@
-# Node rules:
-## Grunt intermediate storage (http://gruntjs.com/creating-plugins#storing-task-files)
-.grunt
+# R files
+.Rhistory
+.RData
+.Rproj.user/
+Rplots.pdf
 
-## Dependency directory
-## Commenting this out is preferred by some people, see
-## https://docs.npmjs.com/misc/faq#should-i-check-my-node_modules-folder-into-git
-node_modules
+# Stata files
+*.log
+*.smcl
 
-# Book build output
-_book
+# Data files (download from the sources listed in the README)
+*.csv
+*.dta
+*.xlsx
+*.xls
 
-# eBook build output
-*.epub
-*.mobi
-*.pdf
+# Outputs created by the code
+regressionsekcfinal.html
+table1.html
+table2.html
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini
