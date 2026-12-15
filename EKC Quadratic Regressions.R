@@ -8,31 +8,33 @@ library(margins)
 library(plm) #optional
 library(stargazer)
 library(lfe)
-finalgdpemissionsdata<-read.csv(file.choose())
+# CHANGE THIS: the folder that holds the merged data set (all outputs are also saved here)
+setwd("C:/path/to/your/EKC/folder")
+finalgdpemissionsdata<-read.csv("finalgdpemissionsdata.csv")
 
-# finding per capita values for CO2,SO2 and GDP. Using 0.47 to control for price changes over the years and to make results comparable to Holtz Eiken's Results 
-finalgdpemissionsdata$co2<-as.numeric(finalgdpemissionsdata$Total.CO2.emissions.from.fossil.fuels.and.cement.production..thousand.metric.tons.of.C.)-as.numeric(finalgdpemissionsdata$Emissions.from.gas.flaring)
+# finding per capita values for CO2,SO2 and GDP. Using 0.447 (US CPI 1986 / US CPI 2017 = 109.6 / 245.1) to convert 2017 USD to 1986 USD and make results comparable to Holtz-Eakin's Results
+# CDIAC reports thousand metric tons of carbon, so multiplying by 3.664 converts carbon to CO2
+finalgdpemissionsdata$co2<-(as.numeric(finalgdpemissionsdata$Total.CO2.emissions.from.fossil.fuels.and.cement.production..thousand.metric.tons.of.C.)-as.numeric(finalgdpemissionsdata$Emissions.from.gas.flaring))*3.664
 finalgdpemissionsdata$co2pc<-as.numeric(finalgdpemissionsdata$co2)/as.numeric(finalgdpemissionsdata$pop)
-finalgdpemissionsdata$gdppc<-as.numeric(finalgdpemissionsdata$rgdpe*0.47)/as.numeric(finalgdpemissionsdata$pop)
+finalgdpemissionsdata$gdppc<-as.numeric(finalgdpemissionsdata$rgdpe)*0.447/as.numeric(finalgdpemissionsdata$pop)
 finalgdpemissionsdata$so2pc<-as.numeric(finalgdpemissionsdata$total_SO2)/as.numeric(finalgdpemissionsdata$pop)
 
 # subsetting over years 
 subset1 <- subset(finalgdpemissionsdata,year > 1950 & year < 2018)
 
 # subsetting 2 - subsetting over chosen countries 
+countries <- c("BANGLADESH", "INDIA", "THAILAND", "MALAYSIA", "INDONESIA",
+               "NEPAL", "PHILIPPINES", "CHINA", "SOUTH KOREA",
+               "UNITED ARAB EMIRATES", "TAIWAN", "SINGAPORE", "JAPAN")
 subset2 <- subset1 %>%
-  filter(Nation == "BANGLADESH" | 
-           Nation =="INDIA" | 
-           Nation == "THAILAND" | 
-           Nation == "MALAYSIA" | 
-           Nation == "INDONESIA"| 
-           Nation == "NEPAL"| 
-           Nation == "PHILIPPINES" | 
-           Nation == "CHINA" |
-           Nation == "SOUTH KOREA"| 
-           Nation == "UNITED ARAB EMIRATES"|
-           Nation == "TAIWAN"|
-           Nation == "SINGAPORE"| Nation == "JAPAN")
+  filter(Nation %in% countries)
+
+# checking that every chosen country was found (should print character(0))
+# if a country is printed here, its name is spelt differently in the data set (e.g. "CHINA (MAINLAND)")
+print(setdiff(countries, unique(subset2$Nation)))
+
+# saving the subsetted data set so that the Stata do-file can use it
+write.csv(subset2, "subsetdata.csv", row.names = FALSE, na = "")
 
 
 #scatter plot for all countries chosen over CO2
@@ -54,12 +56,12 @@ ggplot(data=subset2)+geom_smooth(aes(x=gdppc,y=so2pc))+xlab("GDP Per Capita")+
 # Running quadratic regressions and finding the relevant turning points for CO2 and SO2
 
 model1 <- felm(co2pc~gdppc+I(gdppc^2)|Nation + year |0|Nation,subset2)
-turningpoint1 <--model1$coefficients[1]/(2*model1$coefficients[2])
+turningpoint1 <- -model1$coefficients[1]/(2*model1$coefficients[2])
 print(turningpoint1)
 stargazer(model1, type="text")
 
 model2 <- felm(so2pc~gdppc+I(gdppc^2)|Nation + year |0|Nation,subset2)
-turningpoint2 <--model2$coefficients[1]/(2*model2$coefficients[2])
+turningpoint2 <- -model2$coefficients[1]/(2*model2$coefficients[2])
 print(turningpoint2)
 stargazer(model2, type="text")
 
